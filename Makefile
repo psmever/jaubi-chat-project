@@ -14,7 +14,7 @@ CREATE_FILE_PROJECT := $(strip \
 
 .PHONY: help install dev app\:backend app\:web app\:mobile build lint typecheck \
 	create\:file \
-	db\:build db\:pull db\:up db\:down db\:restart db\:ps db\:logs db\:init db\:wait db\:reset \
+	db\:build db\:pull db\:up db\:down db\:restart db\:ps db\:logs db\:init db\:wait db\:truncate db\:reset \
 	prisma\:generate prisma\:migrate jwt\:generate check check\:backend
 
 help:
@@ -48,6 +48,7 @@ help:
 		'  db:logs          DB 로그 보기' \
 		'  db:init          로컬 DB 초기화' \
 		'  db:wait          DB 준비 대기' \
+		'  db:truncate      로컬 DB 테이블 데이터 전체 삭제' \
 		'  db:reset         로컬 DB 데이터 초기화' \
 		'  prisma:generate  Prisma Client 생성' \
 		'  prisma:migrate   개발용 마이그레이션 실행' \
@@ -135,6 +136,9 @@ db\:init:
 
 db\:wait:
 	$(PNPM) run db:wait
+
+db\:truncate:
+	$(PNPM) run db:truncate
 
 db\:reset:
 	$(PNPM) run db:reset

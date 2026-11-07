@@ -25,6 +25,7 @@
         "db:logs": "docker-compose logs -f mariadb",
         "db:init": "sh scripts/db-init.sh",
         "db:wait": "sh scripts/db-wait.sh",
+        "db:truncate": "sh scripts/db-truncate.sh",
         "db:reset": "sh scripts/db-reset.sh",
         "jwt:generate": "sh scripts/generate-jwt-secrets.sh",
         "backend:dev": "turbo dev --filter=@jaubi-chat/backend",
