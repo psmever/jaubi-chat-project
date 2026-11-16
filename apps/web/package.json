@@ -1,7 +1,26 @@
 {
     "name": "@jaubi-chat/web",
     "private": true,
+    "type": "module",
     "scripts": {
+        "build": "tsc --noEmit && vite build",
+        "dev": "vite --host 0.0.0.0 --port 4002",
+        "lint": "eslint .",
+        "preview": "vite preview --host 0.0.0.0 --port 4002",
         "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@tanstack/react-query": "^5.106.1",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-router-dom": "^7.18.5",
+        "socket.io-client": "^4.8.4"
+    },
+    "devDependencies": {
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.2.1",
+        "typescript": "^7.0.2",
+        "vite": "^8.3.6"
     }
 }
