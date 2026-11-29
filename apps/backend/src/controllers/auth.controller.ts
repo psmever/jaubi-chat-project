@@ -11,6 +11,7 @@ import { appConfig } from '../config/app.config.ts';
 import { AuthRepository } from '../repositories/auth.repository.ts';
 import { isPrismaUniqueConstraintError } from '../common/prisma/prisma-error.ts';
 import { Logger } from '@nestjs/common';
+import { LoginDto } from '../dto/auth/login.dto.ts';
 
 @Controller({
     path: 'auth',
@@ -134,6 +135,39 @@ export class AuthController {
         return {
             message: '이메일 인증이 완료되었습니다.',
             data: null,
+        };
+    }
+
+    /**
+     * 로그인 API
+     */
+    @Post('login')
+    async login(@Body() body: LoginDto): Promise<ApiSuccessResponse<{ id: string }>> {
+        const result = await this.authService.findUserByEmail(body.email);
+
+        if (!result) {
+            throw new ApiException('AUTH_LOGIN_FAILED', '로그인에 실패했습니다.', HttpStatus.UNAUTHORIZED);
+        }
+
+        const isPasswordValid = await this.authService.verifyPassword(body.password, result.passwordHash);
+
+        if (!isPasswordValid) {
+            throw new ApiException('AUTH_LOGIN_FAILED', '로그인에 실패했습니다.', HttpStatus.UNAUTHORIZED);
+        }
+
+        if (result.emailVerifiedAt === null) {
+            throw new ApiException(
+                'AUTH_LOGIN_FAILED',
+                '이메일 인증을 해야 로그인이 가능합니다. 메일을 확인해주세요',
+                HttpStatus.UNAUTHORIZED,
+            );
+        }
+
+        return {
+            message: '로그인에 성공했습니다.',
+            data: {
+                id: '',
+            },
         };
     }
 }

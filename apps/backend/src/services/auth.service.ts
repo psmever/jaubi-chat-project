@@ -33,4 +33,8 @@ export class AuthService {
 
         return await this.authRepository.verifyEmailToken(tokenHash);
     }
+
+    async findUserByEmail(email: string) {
+        return await this.usersService.findByEmail(email);
+    }
 }
