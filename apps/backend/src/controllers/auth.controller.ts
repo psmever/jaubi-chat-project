@@ -1,5 +1,6 @@
 import { ApiSuccessResponse } from '@jaubi-chat/api-contract';
-import { Body, Controller, HttpStatus, Inject, Post } from '@nestjs/common';
+import { Body, Controller, HttpStatus, Inject, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { RegisterDto } from '../dto/auth/register.dto.ts';
 import { VerifyEmailDto } from '../dto/auth/verify-email.dto.ts';
 import { AuthService } from '../services/auth.service.ts';
@@ -145,7 +146,10 @@ export class AuthController {
      * 로그인 API
      */
     @Post('login')
-    async login(@Body() body: LoginDto): Promise<ApiSuccessResponse<{ accessToken: string; expiresIn: number }>> {
+    async login(
+        @Body() body: LoginDto,
+        @Res({ passthrough: true }) response: Response,
+    ): Promise<ApiSuccessResponse<{ accessToken: string; expiresIn: number }>> {
         const result = await this.authService.findUserByEmail(body.email);
 
         if (!result) {
@@ -167,6 +171,15 @@ export class AuthController {
         }
 
         const accessToken = await this.tokenService.issueAccessToken(result.id);
+        const refreshToken = await this.tokenService.issueRefreshToken(result.id);
+
+        response.cookie('refreshToken', refreshToken.token, {
+            httpOnly: true,
+            secure: this.config.nodeEnv === 'production' || this.config.appUrl.startsWith('https://'),
+            sameSite: 'lax',
+            path: `/${this.config.globalPrefix.replace(/^\/+|\/+$/g, '')}/v1/auth`,
+            expires: refreshToken.expiresAt,
+        });
 
         return {
             message: '로그인에 성공했습니다.',

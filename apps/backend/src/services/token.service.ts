@@ -1,9 +1,16 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { createHash, randomBytes } from 'node:crypto';
+import { TokenRepository } from '../repositories/token.repository.ts';
+
+const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 @Injectable()
 export class TokenService {
-    constructor(private readonly jwtService: JwtService) {}
+    constructor(
+        private readonly jwtService: JwtService,
+        private readonly tokenRepository: TokenRepository,
+    ) {}
 
     /**
      * 사용자 ID를 JWT의 sub 클레임에 담아 액세스 토큰을 발급한다.
@@ -26,5 +33,18 @@ export class TokenService {
         }
 
         return sub;
+    }
+
+    /**
+     * 리프레시 토큰을 생성하고 해시와 만료 시각을 저장한 뒤 원본을 반환한다.
+     */
+    async issueRefreshToken(userId: string): Promise<{ token: string; expiresAt: Date }> {
+        const token = randomBytes(32).toString('base64url');
+        const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000);
+        const tokenHash = createHash('sha256').update(token).digest('hex');
+
+        await this.tokenRepository.createRefreshToken({ userId, tokenHash, expiresAt });
+
+        return { token, expiresAt };
     }
 }
