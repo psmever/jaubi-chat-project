@@ -12,6 +12,8 @@ import { AuthRepository } from '../repositories/auth.repository.ts';
 import { isPrismaUniqueConstraintError } from '../common/prisma/prisma-error.ts';
 import { Logger } from '@nestjs/common';
 import { LoginDto } from '../dto/auth/login.dto.ts';
+import { TokenService } from '../services/token.service.ts';
+import { ACCESS_TOKEN_TTL_SECONDS } from '../modules/token.module.ts';
 
 @Controller({
     path: 'auth',
@@ -24,6 +26,7 @@ export class AuthController {
         private readonly authService: AuthService,
         private readonly authRepository: AuthRepository,
         private readonly mailService: MailService,
+        private readonly tokenService: TokenService,
 
         @Inject(appConfig.KEY)
         private readonly config: ConfigType<typeof appConfig>,
@@ -142,7 +145,7 @@ export class AuthController {
      * 로그인 API
      */
     @Post('login')
-    async login(@Body() body: LoginDto): Promise<ApiSuccessResponse<{ id: string }>> {
+    async login(@Body() body: LoginDto): Promise<ApiSuccessResponse<{ accessToken: string; expiresIn: number }>> {
         const result = await this.authService.findUserByEmail(body.email);
 
         if (!result) {
@@ -163,10 +166,13 @@ export class AuthController {
             );
         }
 
+        const accessToken = await this.tokenService.issueAccessToken(result.id);
+
         return {
             message: '로그인에 성공했습니다.',
             data: {
-                id: '',
+                accessToken,
+                expiresIn: ACCESS_TOKEN_TTL_SECONDS,
             },
         };
     }

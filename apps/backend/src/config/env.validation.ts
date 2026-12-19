@@ -30,7 +30,7 @@ const environmentSchema = z
         SMTP_PASSWORD: z.string().min(1),
         SMTP_DEV_RECIPIENT: z.string().email().optional(),
 
-        JWT_ACCESS_SECRET: z.string().min(32).optional(),
+        JWT_ACCESS_SECRET: z.string().min(32),
         JWT_REFRESH_SECRET: z.string().min(32).optional(),
     })
     .passthrough()
