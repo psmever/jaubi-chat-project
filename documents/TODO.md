@@ -2,8 +2,8 @@
 
 ## 로그인 토큰
 
-- [ ] `TokenModule`에 JWT 서명 키와 만료 시간을 설정하고 `TokenService`를 등록·내보내기
-- [ ] 로그인 검증 성공 후 Access Token을 발급하고 실제 사용자 ID와 함께 반환
+- [x] `TokenModule`에 JWT 서명 키와 만료 시간을 설정하고 `TokenService`를 등록·내보내기
+- [x] 로그인 검증 성공 후 Access Token을 발급하고 만료 시간과 함께 반환
 - [ ] `GET /api/v1/users/me`에 인증 가드를 적용하고 검증된 `sub`로 사용자 조회
 - [ ] Refresh Token을 발급하고 DB에 해시와 만료 시각 저장
 - [ ] `POST /api/v1/auth/refresh`에서 기존 Refresh Token 소비와 새 토큰 저장을 한 트랜잭션으로 처리하고 새 토큰 쌍 발급
