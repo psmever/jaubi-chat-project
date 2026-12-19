@@ -1,9 +1,12 @@
 import { ApiSuccessResponse } from '@jaubi-chat/api-contract';
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { AccessTokenGuard } from '../guards/access-token.guard.ts';
+import type { AuthenticatedRequest } from '../guards/access-token.guard.ts';
+import { UsersService } from '../services/users.service.ts';
 
 type MeResponse = {
     id: string;
-    username: string;
+    displayName: string;
     email: string;
 };
 @Controller({
@@ -11,13 +14,25 @@ type MeResponse = {
     version: '1',
 })
 export class UsersController {
+    constructor(private readonly usersService: UsersService) {}
+
+    /**
+     * 인증된 사용자의 프로필 정보를 조회한다.
+     */
     @Get('me')
-    getMe(): ApiSuccessResponse<MeResponse> {
+    @UseGuards(AccessTokenGuard)
+    async getMe(@Req() request: AuthenticatedRequest): Promise<ApiSuccessResponse<MeResponse>> {
+        const user = await this.usersService.findById(request.userId);
+
+        if (!user || !user.emailVerifiedAt) {
+            throw new UnauthorizedException('인증된 사용자 정보를 찾을 수 없습니다.');
+        }
+
         return {
             data: {
-                id: '1',
-                username: 'john_doe',
-                email: 'john_doe@example.com',
+                id: user.id,
+                displayName: user.displayName,
+                email: user.email,
             },
         };
     }

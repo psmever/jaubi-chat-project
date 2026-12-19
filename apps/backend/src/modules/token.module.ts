@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TokenService } from '../services/token.service.ts';
+import { AccessTokenGuard } from '../guards/access-token.guard.ts';
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 
@@ -21,7 +22,7 @@ export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
             }),
         }),
     ],
-    providers: [TokenService],
-    exports: [TokenService],
+    providers: [TokenService, AccessTokenGuard],
+    exports: [TokenService, AccessTokenGuard],
 })
 export class TokenModule {}
