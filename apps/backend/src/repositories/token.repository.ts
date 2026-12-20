@@ -18,6 +18,16 @@ export class TokenRepository {
     }
 
     /**
+     * 리프레시 토큰을 폐기하며, 이미 폐기된 토큰은 그대로 처리한다.
+     */
+    revokeRefreshToken(tokenHash: string) {
+        return this.prismaService.refreshToken.updateMany({
+            where: { tokenHash, revokedAt: null },
+            data: { revokedAt: new Date() },
+        });
+    }
+
+    /**
      * 유효한 기존 토큰을 원자적으로 폐기하고 새 토큰을 저장한다.
      * 액세스 토큰 발급까지 성공한 경우에만 트랜잭션을 완료한다.
      */

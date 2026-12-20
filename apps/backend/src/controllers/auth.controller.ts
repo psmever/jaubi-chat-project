@@ -1,6 +1,6 @@
 import { ApiSuccessResponse } from '@jaubi-chat/api-contract';
 import { Body, Controller, Headers, HttpCode, HttpStatus, Inject, Post, Res, UnauthorizedException } from '@nestjs/common';
-import type { Response } from 'express';
+import type { CookieOptions, Response } from 'express';
 import { RegisterDto } from '../dto/auth/register.dto.ts';
 import { VerifyEmailDto } from '../dto/auth/verify-email.dto.ts';
 import { AuthService } from '../services/auth.service.ts';
@@ -194,11 +194,13 @@ export class AuthController {
         @Headers('origin') origin: string | undefined,
         @Res({ passthrough: true }) response: Response,
     ): Promise<ApiSuccessResponse<{ accessToken: string; expiresIn: number }>> {
-        if (origin && origin !== this.config.corsOrigin && origin !== new URL(this.config.appUrl).origin) {
-            throw new ApiException('AUTH_ORIGIN_FORBIDDEN', '허용되지 않은 요청 출처입니다.', HttpStatus.FORBIDDEN);
+        this.validateRequestOrigin(origin);
+        const refreshToken = this.readRefreshTokenCookie(cookie);
+
+        if (!refreshToken) {
+            throw new UnauthorizedException('유효한 리프레시 토큰이 필요합니다.');
         }
 
-        const refreshToken = this.readRefreshTokenCookie(cookie);
         const tokens = await this.tokenService.rotateTokens(refreshToken);
         this.setRefreshTokenCookie(response, tokens.refreshToken);
 
@@ -211,7 +213,38 @@ export class AuthController {
         };
     }
 
-    private readRefreshTokenCookie(cookie: string | undefined): string {
+    /**
+     * 현재 리프레시 토큰을 폐기하고 인증 쿠키를 삭제한다.
+     */
+    @Post('logout')
+    @HttpCode(HttpStatus.OK)
+    async logout(
+        @Headers('cookie') cookie: string | undefined,
+        @Headers('origin') origin: string | undefined,
+        @Res({ passthrough: true }) response: Response,
+    ): Promise<ApiSuccessResponse<null>> {
+        this.validateRequestOrigin(origin);
+        const refreshToken = this.readRefreshTokenCookie(cookie);
+
+        if (refreshToken) {
+            await this.tokenService.revokeRefreshToken(refreshToken);
+        }
+
+        response.clearCookie('refreshToken', this.refreshTokenCookieOptions());
+
+        return {
+            message: '로그아웃에 성공했습니다.',
+            data: null,
+        };
+    }
+
+    private validateRequestOrigin(origin: string | undefined): void {
+        if (origin && origin !== this.config.corsOrigin && origin !== new URL(this.config.appUrl).origin) {
+            throw new ApiException('AUTH_ORIGIN_FORBIDDEN', '허용되지 않은 요청 출처입니다.', HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private readRefreshTokenCookie(cookie: string | undefined): string | undefined {
         const values = (cookie ?? '')
             .split(';')
             .map((entry) => entry.trim())
@@ -219,7 +252,7 @@ export class AuthController {
             .map((entry) => entry.slice('refreshToken='.length));
 
         if (values.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(values[0])) {
-            throw new UnauthorizedException('유효한 리프레시 토큰이 필요합니다.');
+            return undefined;
         }
 
         return values[0];
@@ -227,11 +260,17 @@ export class AuthController {
 
     private setRefreshTokenCookie(response: Response, refreshToken: { token: string; expiresAt: Date }): void {
         response.cookie('refreshToken', refreshToken.token, {
+            ...this.refreshTokenCookieOptions(),
+            expires: refreshToken.expiresAt,
+        });
+    }
+
+    private refreshTokenCookieOptions(): CookieOptions {
+        return {
             httpOnly: true,
             secure: this.config.nodeEnv === 'production' || this.config.appUrl.startsWith('https://'),
             sameSite: 'lax',
             path: `/${this.config.globalPrefix.replace(/^\/+|\/+$/g, '')}/v1/auth`,
-            expires: refreshToken.expiresAt,
-        });
+        };
     }
 }

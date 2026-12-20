@@ -64,6 +64,13 @@ export class TokenService {
         return { accessToken, refreshToken: { token: next.token, expiresAt: next.expiresAt } };
     }
 
+    /**
+     * 로그아웃 요청에 포함된 리프레시 토큰을 폐기한다.
+     */
+    async revokeRefreshToken(refreshToken: string): Promise<void> {
+        await this.tokenRepository.revokeRefreshToken(this.hashRefreshToken(refreshToken));
+    }
+
     private createRefreshToken() {
         const token = randomBytes(32).toString('base64url');
         const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000);
