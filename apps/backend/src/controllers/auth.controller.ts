@@ -1,5 +1,5 @@
 import { ApiSuccessResponse } from '@jaubi-chat/api-contract';
-import { Body, Controller, HttpStatus, Inject, Post, Res } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, HttpStatus, Inject, Post, Res, UnauthorizedException } from '@nestjs/common';
 import type { Response } from 'express';
 import { RegisterDto } from '../dto/auth/register.dto.ts';
 import { VerifyEmailDto } from '../dto/auth/verify-email.dto.ts';
@@ -173,13 +173,7 @@ export class AuthController {
         const accessToken = await this.tokenService.issueAccessToken(result.id);
         const refreshToken = await this.tokenService.issueRefreshToken(result.id);
 
-        response.cookie('refreshToken', refreshToken.token, {
-            httpOnly: true,
-            secure: this.config.nodeEnv === 'production' || this.config.appUrl.startsWith('https://'),
-            sameSite: 'lax',
-            path: `/${this.config.globalPrefix.replace(/^\/+|\/+$/g, '')}/v1/auth`,
-            expires: refreshToken.expiresAt,
-        });
+        this.setRefreshTokenCookie(response, refreshToken);
 
         return {
             message: '로그인에 성공했습니다.',
@@ -188,5 +182,56 @@ export class AuthController {
                 expiresIn: ACCESS_TOKEN_TTL_SECONDS,
             },
         };
+    }
+
+    /**
+     * 쿠키의 리프레시 토큰을 소비하고 새로운 토큰 쌍을 반환한다.
+     */
+    @Post('refresh')
+    @HttpCode(HttpStatus.OK)
+    async refresh(
+        @Headers('cookie') cookie: string | undefined,
+        @Headers('origin') origin: string | undefined,
+        @Res({ passthrough: true }) response: Response,
+    ): Promise<ApiSuccessResponse<{ accessToken: string; expiresIn: number }>> {
+        if (origin && origin !== this.config.corsOrigin && origin !== new URL(this.config.appUrl).origin) {
+            throw new ApiException('AUTH_ORIGIN_FORBIDDEN', '허용되지 않은 요청 출처입니다.', HttpStatus.FORBIDDEN);
+        }
+
+        const refreshToken = this.readRefreshTokenCookie(cookie);
+        const tokens = await this.tokenService.rotateTokens(refreshToken);
+        this.setRefreshTokenCookie(response, tokens.refreshToken);
+
+        return {
+            message: '토큰을 갱신했습니다.',
+            data: {
+                accessToken: tokens.accessToken,
+                expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+            },
+        };
+    }
+
+    private readRefreshTokenCookie(cookie: string | undefined): string {
+        const values = (cookie ?? '')
+            .split(';')
+            .map((entry) => entry.trim())
+            .filter((entry) => entry.startsWith('refreshToken='))
+            .map((entry) => entry.slice('refreshToken='.length));
+
+        if (values.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(values[0])) {
+            throw new UnauthorizedException('유효한 리프레시 토큰이 필요합니다.');
+        }
+
+        return values[0];
+    }
+
+    private setRefreshTokenCookie(response: Response, refreshToken: { token: string; expiresAt: Date }): void {
+        response.cookie('refreshToken', refreshToken.token, {
+            httpOnly: true,
+            secure: this.config.nodeEnv === 'production' || this.config.appUrl.startsWith('https://'),
+            sameSite: 'lax',
+            path: `/${this.config.globalPrefix.replace(/^\/+|\/+$/g, '')}/v1/auth`,
+            expires: refreshToken.expiresAt,
+        });
     }
 }

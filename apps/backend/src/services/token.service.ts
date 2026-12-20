@@ -39,12 +39,38 @@ export class TokenService {
      * 리프레시 토큰을 생성하고 해시와 만료 시각을 저장한 뒤 원본을 반환한다.
      */
     async issueRefreshToken(userId: string): Promise<{ token: string; expiresAt: Date }> {
-        const token = randomBytes(32).toString('base64url');
-        const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000);
-        const tokenHash = createHash('sha256').update(token).digest('hex');
-
+        const { token, expiresAt, tokenHash } = this.createRefreshToken();
         await this.tokenRepository.createRefreshToken({ userId, tokenHash, expiresAt });
 
         return { token, expiresAt };
+    }
+
+    /**
+     * 기존 리프레시 토큰을 한 번만 사용하여 새로운 토큰 쌍을 발급한다.
+     */
+    async rotateTokens(refreshToken: string): Promise<{ accessToken: string; refreshToken: { token: string; expiresAt: Date } }> {
+        const next = this.createRefreshToken();
+        const currentTokenHash = this.hashRefreshToken(refreshToken);
+        const accessToken = await this.tokenRepository.rotateRefreshToken(
+            currentTokenHash,
+            { tokenHash: next.tokenHash, expiresAt: next.expiresAt },
+            (userId) => this.issueAccessToken(userId),
+        );
+
+        if (accessToken === null) {
+            throw new UnauthorizedException('유효하지 않거나 만료된 리프레시 토큰입니다.');
+        }
+
+        return { accessToken, refreshToken: { token: next.token, expiresAt: next.expiresAt } };
+    }
+
+    private createRefreshToken() {
+        const token = randomBytes(32).toString('base64url');
+        const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000);
+        return { token, expiresAt, tokenHash: this.hashRefreshToken(token) };
+    }
+
+    private hashRefreshToken(token: string): string {
+        return createHash('sha256').update(token).digest('hex');
     }
 }
