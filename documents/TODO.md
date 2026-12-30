@@ -5,10 +5,10 @@
 - [x] `TokenModule`에 JWT 서명 키와 만료 시간을 설정하고 `TokenService`를 등록·내보내기
 - [x] 로그인 검증 성공 후 Access Token을 발급하고 만료 시간과 함께 반환
 - [x] `GET /api/v1/users/me`에 인증 가드를 적용하고 검증된 `sub`로 사용자 조회
-- [ ] Refresh Token을 발급하고 DB에 해시와 만료 시각 저장
-- [ ] `POST /api/v1/auth/refresh`에서 기존 Refresh Token 소비와 새 토큰 저장을 한 트랜잭션으로 처리하고 새 토큰 쌍 발급
-- [ ] `POST /api/v1/auth/logout`에서 Refresh Token을 폐기하고 쿠키 삭제
-- [ ] Bruno에서 로그인, 보호 API 접근, 토큰 누락·만료·변조, 갱신 후 기존 토큰 재사용 실패, 로그아웃 후 갱신 실패 확인
+- [x] Refresh Token을 발급하고 DB에 해시와 만료 시각 저장
+- [x] `POST /api/v1/auth/refresh`에서 기존 Refresh Token 소비와 새 토큰 저장을 한 트랜잭션으로 처리하고 새 토큰 쌍 발급
+- [x] `POST /api/v1/auth/logout`에서 Refresh Token을 폐기하고 쿠키 삭제
+- [x] Bruno에서 로그인, 보호 API 접근, 토큰 누락·만료·변조, 갱신 후 기존 토큰 재사용 실패, 로그아웃 후 갱신 실패 확인
 
 ## 이메일 인증 토큰
 
