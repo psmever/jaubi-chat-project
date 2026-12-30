@@ -7,12 +7,12 @@ meta {
 post {
   url: {{baseUrl}}/api/v1/auth/login
   body: json
-  auth: inherit
+  auth: none
 }
 
 body:json {
   {
-    "email": "user-1795888325691@example.com",
+    "email": "{{testEmail}}",
     "password": "password"
   }
 }
@@ -20,4 +20,27 @@ body:json {
 settings {
   encodeUrl: true
   timeout: 0
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("accessToken", res.getBody().data.accessToken);
+    const cookie = String(res.getHeader("set-cookie") || "");
+    const match = cookie.match(/refreshToken=([A-Za-z0-9_-]{43})/);
+    if (match) {
+      bru.setVar("previousRefreshToken", match[1]);
+    }
+  }
+}
+
+tests {
+  test("HTTP 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("Access Token 및 HttpOnly 쿠키 발급", function () {
+    expect(res.getBody().data.accessToken).to.be.a("string").and.not.empty;
+    expect(res.getBody().data.expiresIn).to.equal(900);
+    expect(String(res.getHeader("set-cookie"))).to.match(/refreshToken=[A-Za-z0-9_-]{43};/);
+    expect(String(res.getHeader("set-cookie"))).to.match(/HttpOnly/i);
+  });
 }

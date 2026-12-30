@@ -1,13 +1,13 @@
 meta {
   name: 회원가입-중복검증
   type: http
-  seq: 3
+  seq: 2
 }
 
 post {
   url: {{baseUrl}}/api/v1/auth/register
   body: json
-  auth: inherit
+  auth: none
 }
 
 body:json {
@@ -21,4 +21,10 @@ body:json {
 settings {
   encodeUrl: true
   timeout: 0
+}
+
+tests {
+  test("HTTP 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
 }

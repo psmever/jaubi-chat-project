@@ -1,0 +1,26 @@
+meta {
+  name: Me-만료토큰
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{?만료된 Access Token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+tests {
+  test("HTTP 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

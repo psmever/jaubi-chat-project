@@ -1,24 +1,39 @@
 meta {
   name: 로큰 새로고침
   type: http
-  seq: 5
+  seq: 8
 }
 
 post {
-  url: {{baseUrl}}/api/v1/auth/register
-  body: json
-  auth: inherit
+  url: {{baseUrl}}/api/v1/auth/refresh
+  body: none
+  auth: none
 }
 
-body:json {
-  {
-    "email": "user@example.com",
-    "displayName": "홍길동",
-    "password": "password"
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setVar("accessToken", res.getBody().data.accessToken);
+    const match = String(res.getHeader("set-cookie") || "").match(/refreshToken=([A-Za-z0-9_-]{43})/);
+    if (match) {
+      bru.setVar("currentRefreshToken", match[1]);
+    }
   }
 }
 
 settings {
   encodeUrl: true
   timeout: 0
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("새 토큰 및 HttpOnly 쿠키 발급", function () {
+    expect(res.getBody().data.accessToken).to.be.a("string").and.not.empty;
+    expect(res.getBody().data.expiresIn).to.equal(900);
+    expect(String(res.getHeader("set-cookie"))).to.match(/HttpOnly/i);
+    expect(bru.getVar("currentRefreshToken")).to.be.a("string").and.not.empty;
+    expect(bru.getVar("currentRefreshToken")).not.to.equal(bru.getVar("previousRefreshToken"));
+  });
 }

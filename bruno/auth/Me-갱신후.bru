@@ -1,0 +1,33 @@
+meta {
+  name: Me-갱신후
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{accessToken}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("인증된 사용자의 프로필", function () {
+    const data = res.getBody().data;
+    expect(data.id).to.equal(bru.getVar("testUserId"));
+    expect(data.email).to.equal(bru.getVar("testEmail"));
+    expect(data.displayName).to.be.a("string");
+    expect(data).not.to.have.property("passwordHash");
+  });
+}

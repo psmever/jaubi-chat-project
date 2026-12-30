@@ -1,13 +1,13 @@
 meta {
   name: 회원가입-신규사용자
   type: http
-  seq: 2
+  seq: 1
 }
 
 post {
   url: {{baseUrl}}/api/v1/auth/register
   body: json
-  auth: inherit
+  auth: none
 }
 
 body:json {
@@ -25,4 +25,20 @@ script:pre-request {
 settings {
   encodeUrl: true
   timeout: 0
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("verificationToken", res.getBody().data.verificationToken);
+    bru.setVar("testUserId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("HTTP 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("로컬 이메일 인증 토큰 발급", function () {
+    expect(res.getBody().data.verificationToken).to.be.a("string").and.not.empty;
+  });
 }

@@ -1,7 +1,7 @@
 meta {
   name: 이메일 인증
   type: http
-  seq: 7
+  seq: 3
 }
 
 post {
@@ -12,11 +12,17 @@ post {
 
 body:json {
   {
-    "token": "paste-verification-token-here"
+    "token": "{{verificationToken}}"
   }
 }
 
 settings {
   encodeUrl: true
   timeout: 0
+}
+
+tests {
+  test("HTTP 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
 }

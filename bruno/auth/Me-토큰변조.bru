@@ -1,0 +1,32 @@
+meta {
+  name: Me-토큰변조
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/users/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tamperedAccessToken}}
+}
+
+script:pre-request {
+  const [header, payload, signature] = bru.getVar("accessToken").split(".");
+  const first = signature[0] === "A" ? "B" : "A";
+  bru.setVar("tamperedAccessToken", header + "." + payload + "." + first + signature.slice(1));
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+tests {
+  test("HTTP 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
