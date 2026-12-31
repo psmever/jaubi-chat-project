@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { TokenRepository } from '../repositories/token.repository.ts';
 
 const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+const EMAIL_VERIFICATION_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class TokenService {
@@ -11,6 +12,22 @@ export class TokenService {
         private readonly jwtService: JwtService,
         private readonly tokenRepository: TokenRepository,
     ) {}
+
+    /**
+     * 이메일 인증용 일회성 토큰과 저장할 해시, 만료 시각을 생성한다.
+     */
+    createEmailVerificationToken(): { token: string; tokenHash: string; expiresAt: Date } {
+        const token = randomBytes(32).toString('hex');
+        const expiresAt = new Date(Date.now() + EMAIL_VERIFICATION_TOKEN_TTL_MS);
+        return { token, tokenHash: this.hashOpaqueToken(token), expiresAt };
+    }
+
+    /**
+     * 원본 토큰 문자열의 SHA-256 해시를 16진수로 반환한다.
+     */
+    hashOpaqueToken(token: string): string {
+        return createHash('sha256').update(token).digest('hex');
+    }
 
     /**
      * 사용자 ID를 JWT의 sub 클레임에 담아 액세스 토큰을 발급한다.
@@ -50,7 +67,7 @@ export class TokenService {
      */
     async rotateTokens(refreshToken: string): Promise<{ accessToken: string; refreshToken: { token: string; expiresAt: Date } }> {
         const next = this.createRefreshToken();
-        const currentTokenHash = this.hashRefreshToken(refreshToken);
+        const currentTokenHash = this.hashOpaqueToken(refreshToken);
         const accessToken = await this.tokenRepository.rotateRefreshToken(
             currentTokenHash,
             { tokenHash: next.tokenHash, expiresAt: next.expiresAt },
@@ -68,16 +85,12 @@ export class TokenService {
      * 로그아웃 요청에 포함된 리프레시 토큰을 폐기한다.
      */
     async revokeRefreshToken(refreshToken: string): Promise<void> {
-        await this.tokenRepository.revokeRefreshToken(this.hashRefreshToken(refreshToken));
+        await this.tokenRepository.revokeRefreshToken(this.hashOpaqueToken(refreshToken));
     }
 
     private createRefreshToken() {
         const token = randomBytes(32).toString('base64url');
         const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000);
-        return { token, expiresAt, tokenHash: this.hashRefreshToken(token) };
-    }
-
-    private hashRefreshToken(token: string): string {
-        return createHash('sha256').update(token).digest('hex');
+        return { token, expiresAt, tokenHash: this.hashOpaqueToken(token) };
     }
 }

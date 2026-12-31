@@ -6,7 +6,6 @@ import { VerifyEmailDto } from '../dto/auth/verify-email.dto.ts';
 import { AuthService } from '../services/auth.service.ts';
 import { MailService } from '../services/mail.service.ts';
 import { ApiException } from '../common/http/api-exception.ts';
-import { createHash, randomBytes } from 'node:crypto';
 import type { ConfigType } from '@nestjs/config';
 import { appConfig } from '../config/app.config.ts';
 import { AuthRepository } from '../repositories/auth.repository.ts';
@@ -50,11 +49,7 @@ export class AuthController {
 
         const hashPassword = await this.authService.hashPassword(body.password);
 
-        const verificationToken = randomBytes(32).toString('hex');
-
-        const tokenHash = createHash('sha256').update(verificationToken).digest('hex');
-
-        const tokenExpiresAt = new Date(Date.now() + 60 * 60 * 1000);
+        const { token: verificationToken, tokenHash, expiresAt: tokenExpiresAt } = this.tokenService.createEmailVerificationToken();
 
         const verificationUrl = new URL('/auth/email/verify', this.config.frontendUrl);
         verificationUrl.searchParams.set('token', verificationToken);
@@ -65,7 +60,7 @@ export class AuthController {
                 displayName: body.displayName,
                 passwordHash: hashPassword,
                 tokenHash: tokenHash,
-                tokenExpiresAt: tokenExpiresAt,
+                tokenExpiresAt,
             });
 
             /**
@@ -82,7 +77,7 @@ export class AuthController {
                         id: createdUser.id,
                         email: createdUser.email,
                         displayName: createdUser.displayName,
-                        verificationToken: verificationToken.toString(),
+                        verificationToken,
                     },
                 };
             }
