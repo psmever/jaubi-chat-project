@@ -33,13 +33,15 @@ export class AuthController {
     ) {}
 
     /**
-     * 신규 사용자와 이메일 인증 토큰을 저장한 뒤 인증 메일을 발송한다.
-     * 로컬 환경에서는 API 응답에 원본 인증 토큰을 포함한다.
+     * 신규 사용자와 이메일 인증 토큰을 저장한다.
+     * 로컬에서는 원본 토큰과 인증 URL을 응답으로 반환하고, 그 외 환경에서는 인증 메일을 발송한다.
      */
     @Post('register')
     async register(
         @Body() body: RegisterDto,
-    ): Promise<ApiSuccessResponse<{ id: string; email: string; displayName: string; verificationToken?: string }>> {
+    ): Promise<
+        ApiSuccessResponse<{ id: string; email: string; displayName: string; verificationToken?: string; verificationUrl?: string }>
+    > {
         const isLocal = this.config.nodeEnv === 'local';
         const emailExists = await this.authService.existsUserEmail(body.email);
 
@@ -50,7 +52,6 @@ export class AuthController {
         const hashPassword = await this.authService.hashPassword(body.password);
 
         const { token: verificationToken, tokenHash, expiresAt: tokenExpiresAt } = this.tokenService.createEmailVerificationToken();
-
         const verificationUrl = new URL('/auth/email/verify', this.config.frontendUrl);
         verificationUrl.searchParams.set('token', verificationToken);
 
@@ -63,13 +64,6 @@ export class AuthController {
                 tokenExpiresAt,
             });
 
-            /**
-             * TODO: 프런트엔드 이메일 인증 화면 구현 시 인증 메일 재발송 API를 추가한다.
-             * 미인증 사용자의 재요청과 SMTP 발송 실패를 처리하고,
-             * 새 인증 메일 발송 성공 후 기존 미사용 토큰을 폐기한다.
-             */
-            await this.mailService.sendVerificationEmail(body.email, verificationUrl.toString());
-
             if (isLocal) {
                 return {
                     message: '회원가입이 완료되었습니다.',
@@ -78,9 +72,17 @@ export class AuthController {
                         email: createdUser.email,
                         displayName: createdUser.displayName,
                         verificationToken,
+                        verificationUrl: verificationUrl.toString(),
                     },
                 };
             }
+
+            /**
+             * TODO: 프런트엔드 이메일 인증 화면 구현 시 인증 메일 재발송 API를 추가한다.
+             * 미인증 사용자의 재요청과 SMTP 발송 실패를 처리하고,
+             * 새 인증 메일 발송 성공 후 기존 미사용 토큰을 폐기한다.
+             */
+            await this.mailService.sendVerificationEmail(body.email, verificationUrl.toString());
 
             return {
                 message: '회원가입이 완료되었습니다.',

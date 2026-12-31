@@ -26,21 +26,24 @@ const environmentSchema = z
 
         SMTP_HOST: z.string().trim().min(1).default('smtp.gmail.com'),
         SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
-        SMTP_USER: z.string().email(),
-        SMTP_PASSWORD: z.string().min(1),
-        SMTP_DEV_RECIPIENT: z.string().email().optional(),
+        SMTP_USER: z.union([z.string().email(), z.literal('')]).optional(),
+        SMTP_PASSWORD: z.string().optional(),
 
         JWT_ACCESS_SECRET: z.string().min(32),
         JWT_REFRESH_SECRET: z.string().min(32).optional(),
     })
     .passthrough()
     .superRefine((environment, context) => {
-        if (environment.NODE_ENV === 'local' && !environment.SMTP_DEV_RECIPIENT) {
-            context.addIssue({
-                code: 'custom',
-                path: ['SMTP_DEV_RECIPIENT'],
-                message: 'SMTP_DEV_RECIPIENT is required when NODE_ENV is local',
-            });
+        if (environment.NODE_ENV !== 'local') {
+            for (const key of ['SMTP_USER', 'SMTP_PASSWORD'] as const) {
+                if (!environment[key]) {
+                    context.addIssue({
+                        code: 'custom',
+                        path: [key],
+                        message: `${key} is required outside local environments`,
+                    });
+                }
+            }
         }
     });
 

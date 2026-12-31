@@ -11,8 +11,7 @@ export const appConfig = registerAs('app', () => ({
     gmail: {
         host: process.env.SMTP_HOST || 'smtp.gmail.com',
         port: Number(process.env.SMTP_PORT ?? 465) || 465,
-        user: process.env.SMTP_USER!,
-        password: process.env.SMTP_PASSWORD!,
-        devRecipient: process.env.SMTP_DEV_RECIPIENT,
+        user: process.env.SMTP_USER,
+        password: process.env.SMTP_PASSWORD,
     },
 }));

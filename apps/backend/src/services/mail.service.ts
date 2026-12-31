@@ -6,13 +6,17 @@ import type { Transporter } from 'nodemailer';
 
 export class MailService {
     private readonly logger = new Logger(MailService.name);
-    private readonly transporter: Transporter;
+    private readonly transporter?: Transporter;
 
     constructor(
         @Inject(appConfig.KEY)
         private readonly config: ConfigType<typeof appConfig>,
     ) {
         this.logger.log('MailService initialized');
+
+        if (this.config.nodeEnv === 'local') {
+            return;
+        }
 
         this.transporter = nodemailer.createTransport({
             host: this.config.gmail.host,
@@ -51,41 +55,23 @@ export class MailService {
     };
 
     /**
-     * 로컬 환경에서는 모든 메일을 개발용 수신자에게 전달하고,
-     * 그 외 환경에서는 원래 수신자를 사용한다.
-     */
-    private resolveRecipient(originalRecipient: string): string {
-        if (this.config.nodeEnv !== 'local') {
-            return originalRecipient;
-        }
-
-        if (!this.config.gmail.devRecipient) {
-            throw new Error('로컬 환경에서는 SMTP_DEV_RECIPIENT 설정이 필요합니다.');
-        }
-
-        return this.config.gmail.devRecipient;
-    }
-
-    /**
-     * 실행 환경에 맞는 수신자와 제목을 결정하여 SMTP 메일을 발송한다.
+     * SMTP 메일을 발송한다.
      */
     private send = async (payload: { to: string; subject: string; text: string; html?: string }): Promise<void> => {
-        const isLocal = this.config.nodeEnv === 'local';
-        const recipient = this.resolveRecipient(payload.to);
-        const subject = isLocal ? `[LOCAL][원래 수신자: ${payload.to}] ${payload.subject}` : payload.subject;
+        if (!this.transporter) {
+            throw new Error('로컬 환경에서는 SMTP 메일 발송이 비활성화되어 있습니다.');
+        }
 
         await this.transporter.sendMail({
             from: {
                 name: 'Jaubi Chat',
                 address: this.config.gmail.user,
             },
-            to: recipient,
-            subject: subject,
+            to: payload.to,
+            subject: payload.subject,
             text: payload.text,
             html: payload.html,
         });
-
-        return Promise.resolve();
     };
 
     /**
