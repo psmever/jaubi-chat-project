@@ -1,16 +1,17 @@
-# 인증 토큰 TODO
+# 모바일 앱 TODO
 
-## 로그인 토큰
+## 모바일 개발 환경
 
-- [x] `TokenModule`에 JWT 서명 키와 만료 시간을 설정하고 `TokenService`를 등록·내보내기
-- [x] 로그인 검증 성공 후 Access Token을 발급하고 만료 시간과 함께 반환
-- [x] `GET /api/v1/users/me`에 인증 가드를 적용하고 검증된 `sub`로 사용자 조회
-- [x] Refresh Token을 발급하고 DB에 해시와 만료 시각 저장
-- [x] `POST /api/v1/auth/refresh`에서 기존 Refresh Token 소비와 새 토큰 저장을 한 트랜잭션으로 처리하고 새 토큰 쌍 발급
-- [x] `POST /api/v1/auth/logout`에서 Refresh Token을 폐기하고 쿠키 삭제
-- [x] Bruno에서 로그인, 보호 API 접근, 토큰 누락·만료·변조, 갱신 후 기존 토큰 재사용 실패, 로그아웃 후 갱신 실패 확인
+- [x] Mac 개발 도구와 Xcode의 iPhone 인식 확인
+- [x] `make app:mobile`과 `make dev`에서 Expo Go 실행 확인
+- [x] iPhone에서 앱 실행, 코드 변경 반영, `/api/health` 응답 확인
+- [x] Device Hub에서 iPhone 시뮬레이터 실행 확인
 
-## 이메일 인증 토큰
+## 다음 단계 — 모바일 인증
 
-- [x] 일회성 토큰 생성과 SHA-256 해싱을 `TokenService`로 옮기고 회원가입과 이메일 인증 요청 흐름에 연결
-- [x] 이전에 발급된 인증 링크와 새 링크의 인증 동작, 만료 처리 확인
+- [ ] 로그인 화면에서 기존 로그인 API 연결
+- [ ] Access Token으로 내 정보 API 호출 및 계정 정보 표시
+- [ ] 모바일의 Refresh Token 전달·보관 방식 확정
+- [ ] 앱 재시작 시 세션 복구와 갱신 실패 처리
+- [ ] 로그아웃 후 로그인 화면 복귀 확인
+- [ ] 가입 및 기존 웹 이메일 인증 흐름 연결

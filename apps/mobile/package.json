@@ -2,6 +2,18 @@
     "name": "@jaubi-chat/mobile",
     "private": true,
     "scripts": {
-        "typecheck": "tsc --noEmit"
+        "dev": "pnpm run start",
+        "lint": "eslint .",
+        "typecheck": "tsc --noEmit",
+        "start": "expo start --go"
+    },
+    "main": "src/index.tsx",
+    "dependencies": {
+        "expo": "~58.1.5",
+        "react": "19.3.0",
+        "react-native": "0.88.2"
+    },
+    "devDependencies": {
+        "@types/react": "~19.3.0"
     }
 }
