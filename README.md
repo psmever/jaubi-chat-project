@@ -59,16 +59,17 @@ Use `pnpm jwt:generate -- --force` only when you intentionally want to rotate th
 사용 가능한 개발 명령은 `make` 또는 `make help`로 확인할 수 있습니다.
 
 ```sh
-make app:backend
-make app:web
-make app:mobile
+make local:start
+make backend:start
+make web:start
+make mobile:start
 make db:up
 make prisma:generate
 make prisma:migrate
 make build
 ```
 
-Make target은 기존 pnpm workspace script를 호출합니다. 따라서 실제 명령 정의의 기준은 `package.json`입니다.
+Make 명령은 루트 `package.json`의 스크립트를 호출합니다. 각 앱 디렉터리에서는 `pnpm dev:start`로 해당 개발 서버를 실행할 수 있습니다.
 
 ## API Collection
 

@@ -2,7 +2,8 @@
     "name": "@jaubi-chat/mobile",
     "private": true,
     "scripts": {
-        "dev": "pnpm run start",
+        "dev": "pnpm run dev:start",
+        "dev:start": "pnpm run start",
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
         "start": "expo start --go"

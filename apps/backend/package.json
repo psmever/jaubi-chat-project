@@ -5,8 +5,8 @@
     "scripts": {
         "prebuild": "prisma generate",
         "build": "nest build",
-        "predev": "prisma generate",
-        "dev": "nest start --watch",
+        "dev": "pnpm run dev:start",
+        "dev:start": "pnpm run prisma:generate && nest start --watch",
         "start": "node dist/main.js",
         "lint": "eslint .",
         "jwt:generate": "sh ../../scripts/generate-jwt-secrets.sh",

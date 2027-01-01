@@ -12,7 +12,7 @@ CREATE_FILE_PROJECT := $(strip \
 	$(foreach project,$(FILE_PROJECTS),\
 		$(if $($(project)),$(project))))
 
-.PHONY: help install dev app\:backend app\:web app\:mobile build lint typecheck \
+.PHONY: help install local\:start backend\:start web\:start mobile\:start build lint typecheck \
 	create\:file \
 	db\:build db\:pull db\:up db\:down db\:restart db\:ps db\:logs db\:init db\:wait db\:truncate db\:reset \
 	prisma\:generate prisma\:migrate jwt\:generate check check\:backend
@@ -24,10 +24,10 @@ help:
 		'개발' \
 		'  install          의존성 설치' \
 		'  db:up            로컬 DB 시작' \
-		'  dev              모든 앱 실행' \
-		'  app:backend      백엔드 실행' \
-		'  app:web          웹 앱 실행' \
-		'  app:mobile       모바일 앱 실행' \
+		'  local:start      모든 앱 실행' \
+		'  backend:start    백엔드 실행' \
+		'  web:start        웹 앱 실행' \
+		'  mobile:start     모바일 앱 실행' \
 		'' \
 		'파일' \
 		'  create:file      앱의 src 디렉터리 아래에 파일 생성' \
@@ -59,17 +59,17 @@ help:
 install:
 	$(PNPM) install
 
-dev:
-	$(PNPM) run dev
+local\:start:
+	$(PNPM) run local:start
 
-app\:backend:
-	$(PNPM) run backend:dev
+backend\:start:
+	$(PNPM) run backend:start
 
-app\:web:
-	$(PNPM) --filter @jaubi-chat/web dev
+web\:start:
+	$(PNPM) run web:start
 
-app\:mobile:
-	$(PNPM) --filter @jaubi-chat/mobile dev
+mobile\:start:
+	$(PNPM) run mobile:start
 
 create\:file:
 	@test "$(words $(CREATE_FILE_PROJECT))" -eq 1 || { \

@@ -3,7 +3,7 @@
 ## 모바일 개발 환경
 
 - [x] Mac 개발 도구와 Xcode의 iPhone 인식 확인
-- [x] `make app:mobile`과 `make dev`에서 Expo Go 실행 확인
+- [x] 모바일 단독 실행과 전체 앱 실행에서 Expo Go 시작 확인
 - [x] iPhone에서 앱 실행, 코드 변경 반영, `/api/health` 응답 확인
 - [x] Device Hub에서 iPhone 시뮬레이터 실행 확인
 
