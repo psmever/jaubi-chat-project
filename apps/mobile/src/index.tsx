@@ -72,7 +72,7 @@ function App() {
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>Jaubi Chat</Text>
+            <Text style={styles.title}>자우비</Text>
             {status === 'unavailable' && (
                 <>
                     <Text style={styles.description}>서비스에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.</Text>

@@ -12,7 +12,7 @@ export function SplashScreen() {
                         <View style={styles.dot} />
                     </View>
                 </View>
-                <Text style={styles.title}>Jaubi Chat</Text>
+                <Text style={styles.title}>자우비</Text>
             </View>
             <View style={styles.connectionStatus} accessibilityRole="progressbar" accessibilityLabel="서비스에 연결하고 있어요.">
                 <ActivityIndicator color={mint} />
